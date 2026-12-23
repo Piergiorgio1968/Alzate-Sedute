@@ -1,0 +1,19 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Alzate">
+<meta name="theme-color" content="#1e8e4a"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css"><title>Alzate e sedute</title></head><body>
+<header><h1>Alzate e sedute</h1><button id="setBtn" class="ghost">Impostazioni</button></header>
+<main>
+<section class="card" id="startCard"><p>Tocca <b>Avvia</b> per attivare suoni, vibrazione e schermo sempre acceso. Tieni l'app aperta: con l'app chiusa o lo schermo bloccato iPhone non fa suonare gli avvisi interni (usa anche il promemoria calendario).</p><button id="go" class="big">Avvia</button></section>
+<section class="card hero" id="hero"><div id="heroLabel" class="muted">Prossimo evento</div><div id="heroName" class="name">—</div><div id="count" class="count">--:--</div>
+<div class="bar"><div id="prog"></div></div><div id="heroSub" class="muted"></div></section>
+<section class="card"><h2>Programma di oggi</h2><ol id="list"></ol></section>
+<section class="card"><button id="icsBtn">Scarica promemoria calendario</button><p class="muted small">Il file .ics crea 16 eventi giornalieri con avviso all'inizio e 16 brevi eventi "Fine" con avviso a fine esercizio. Funziona anche ad app chiusa.</p></section>
+<section class="card" id="settings" hidden><h2>Impostazioni</h2>
+<label>Inizio <input type="time" id="sStart"></label><label>Intervallo (min) <input type="number" id="sInt" min="20" max="120"></label><label>Durata (min) <input type="number" id="sDur" min="1" max="60"></label>
+<h3>Orari singoli</h3><div id="ovr"></div><button id="reset" class="ghost">Ripristina predefiniti</button></section>
+</main>
+<div id="banner" hidden><div id="bTitle"></div><div id="bSub"></div><button id="bOk">OK</button></div>
+<script src="sched.js"></script><script src="app.js"></script></body></html>
