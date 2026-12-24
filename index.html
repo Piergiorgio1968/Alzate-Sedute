@@ -6,14 +6,20 @@
 <link rel="stylesheet" href="styles.css"><title>Alzate e sedute</title></head><body>
 <header><h1>Alzate e sedute</h1><button id="setBtn" class="ghost">Impostazioni</button></header>
 <main>
-<section class="card" id="startCard"><p>Tocca <b>Avvia</b> per attivare suoni, vibrazione e schermo sempre acceso. Tieni l'app aperta: con l'app chiusa o lo schermo bloccato iPhone non fa suonare gli avvisi interni (usa anche il promemoria calendario).</p><button id="go" class="big">Avvia</button></section>
-<section class="card hero" id="hero"><div id="heroLabel" class="muted">Prossimo evento</div><div id="heroName" class="name">—</div><div id="count" class="count">--:--</div>
-<div class="bar"><div id="prog"></div></div><div id="heroSub" class="muted"></div></section>
-<section class="card"><h2>Programma di oggi</h2><ol id="list"></ol></section>
-<section class="card"><button id="icsBtn">Scarica promemoria calendario</button><p class="muted small">Il file .ics crea 16 eventi giornalieri con avviso all'inizio e 16 brevi eventi "Fine" con avviso a fine esercizio. Funziona anche ad app chiusa.</p></section>
+<section class="card" id="startCard"><p class="muted small">Tieni l'app aperta: con l'app chiusa o lo schermo bloccato iPhone non fa suonare gli avvisi. Il primo tocco su <b>Avvia</b> attiva suoni e schermo sempre acceso.</p></section>
+<section class="card hero" id="hero"><div id="heroLabel" class="muted">Prossima fase</div><div id="heroName" class="name">—</div><div id="count" class="count">--:--</div>
+<div class="bar"><div id="prog"></div></div><div id="heroSub" class="muted"></div>
+<div class="actions"><button id="startBtn" class="big">Avvia alzata</button>
+<div class="row"><button id="pauseBtn" class="sec">Pausa</button><button id="skipBtn" class="sec">Salta</button></div>
+<button id="resetDay" class="ghost danger">Ricomincia giornata</button></div></section>
+<section class="card"><h2>Programma di oggi <span id="doneCount" class="muted small"></span></h2><ol id="list"></ol></section>
 <section class="card" id="settings" hidden><h2>Impostazioni</h2>
-<label>Inizio <input type="time" id="sStart"></label><label>Intervallo (min) <input type="number" id="sInt" min="20" max="120"></label><label>Durata (min) <input type="number" id="sDur" min="1" max="60"></label>
-<h3>Orari singoli</h3><div id="ovr"></div><button id="reset" class="ghost">Ripristina predefiniti</button></section>
+<label>Durata sessione (min) <input type="number" id="sDur" min="1" max="120" inputmode="numeric"></label>
+<label>Durata riposo (min) <input type="number" id="sRest" min="1" max="120" inputmode="numeric"></label>
+<label>Numero cicli <input type="number" id="sCyc" min="1" max="12" inputmode="numeric"></label>
+<label>Promemoria in attesa (ogni minuto) <input type="checkbox" id="sRem"></label>
+<p class="muted small">Le nuove durate valgono dalla prossima fase; il numero di cicli si applica subito se la giornata non è iniziata, altrimenti da "Ricomincia giornata".</p>
+<button id="reset" class="ghost">Ripristina predefiniti</button></section>
 </main>
 <div id="banner" hidden><div id="bTitle"></div><div id="bSub"></div><button id="bOk">OK</button></div>
 <script src="sched.js"></script><script src="app.js"></script></body></html>

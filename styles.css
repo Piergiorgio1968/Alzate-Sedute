@@ -1,15 +1,20 @@
-:root{--bg:#f2f4f7;--card:#fff;--text:#14171c;--muted:#69707d;--line:#e1e4ea;--accent:#1f5fae;--alz:#1e8e4a;--sed:#1f5fae;--end:#c62828;--hl:#e3f5ea}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#1a1d23;--text:#eceef2;--muted:#9aa1ad;--line:#2a2e36;--accent:#5a9bea;--hl:#16301f}}
+:root{--bg:#f2f4f7;--card:#fff;--text:#14171c;--muted:#69707d;--line:#e1e4ea;--accent:#1f5fae;--alz:#1e8e4a;--sed:#1f5fae;--end:#c62828;--rest:#b26a00;--hl:#e3f5ea;--sec:#e8ebf0}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#1a1d23;--text:#eceef2;--muted:#9aa1ad;--line:#2a2e36;--accent:#5a9bea;--hl:#16301f;--sec:#2a2e36;--rest:#f0a640}}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 8px}
 main{padding:0 12px 24px}.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;border:1px solid var(--line)}
 button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;background:var(--accent);color:#fff;width:100%}button.ghost{background:transparent;color:var(--accent);width:auto;padding:6px}
-.big{font-size:20px;padding:16px;background:var(--alz)}.muted{color:var(--muted)}.small{font-size:13px}
-.hero{text-align:center}.name{font-size:26px;font-weight:700}.count{font-size:64px;font-weight:700;font-variant-numeric:tabular-nums}
+button.danger{color:var(--end);font-size:14px}button.sec{background:var(--sec);color:var(--text)}button:disabled{opacity:.4}
+button[hidden],.row[hidden]{display:none}
+.big{font-size:24px;padding:20px;background:var(--alz)}.big.sed{background:var(--sed)}.muted{color:var(--muted)}.small{font-size:13px}
+.hero{text-align:center}.name{font-size:28px;font-weight:700}.count{font-size:68px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.hero.rest .name,.hero.rest .count{color:var(--rest)}.hero.rest #prog{background:var(--rest)}.hero.paused .count{opacity:.6}
 .bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:8px 0}#prog{height:100%;width:0;background:var(--alz)}
-ol{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;padding:9px 8px;border-bottom:1px solid var(--line);border-radius:8px}
-li .t{font-variant-numeric:tabular-nums}li.A b{color:var(--alz)}li.S b{color:var(--sed)}li.past{opacity:.45}li.cur{background:var(--hl);font-weight:700}li.next{outline:2px solid var(--accent)}
-label{display:flex;justify-content:space-between;align-items:center;margin:6px 0}input{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
-#ovr label{font-size:14px}#banner{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#fff;z-index:9;text-align:center;padding:24px;animation:fl 1s 3}
-#banner[hidden]{display:none}#bTitle{font-size:52px;font-weight:800}#bSub{font-size:22px;margin:12px 0 32px}#bOk{background:#fff3;width:60%}
+.actions{margin-top:14px;display:flex;flex-direction:column;gap:10px;align-items:center}.row{display:flex;gap:10px;width:100%}
+ol{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 8px;border-bottom:1px solid var(--line);border-radius:8px}
+li .t{font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted);text-align:right}li.A b{color:var(--alz)}li.S b{color:var(--sed)}
+li.past{opacity:.5}li.cur{background:var(--hl);font-weight:700}li.next{outline:2px solid var(--accent)}
+label{display:flex;justify-content:space-between;align-items:center;margin:6px 0;gap:10px}input{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);width:90px}input[type=checkbox]{width:26px;height:26px}
+#banner{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#fff;z-index:9;text-align:center;padding:24px;animation:fl 1s 3}
+#banner[hidden]{display:none}#bTitle{font-size:52px;font-weight:800}#bSub{font-size:24px;margin:12px 0 32px}#bOk{background:#fff3;width:60%}
 @keyframes fl{50%{filter:brightness(1.4)}}

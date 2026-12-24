@@ -1,41 +1,85 @@
-const S=window.Sched,K='alzate-cfg',DEF={start:'08:00',interval:54,duration:20,ovr:{}};
-let cfg=Object.assign({},DEF,JSON.parse(localStorage.getItem(K)||'{}'));let list,ctx,lastKey=null,wake=null;
-const q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
-function nowSec(){if(q.get('t')){const[h,m]=q.get('t').split(':').map(Number);return h*3600+m*60}const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds()}
-function save(){localStorage.setItem(K,JSON.stringify(cfg));rebuild()}
-function rebuild(){list=S.build(cfg.start,+cfg.interval,+cfg.duration,cfg.ovr);renderList();renderSettings()}
-function renderList(){$('list').innerHTML=list.map(s=>'<li id="r'+s.i+'" class="'+s.type[0]+'"><b>'+s.name+'</b><span class="t">'+S.fmt(s.start)+' – '+S.fmt(s.end)+'</span></li>').join('')}
-function renderSettings(){$('sStart').value=cfg.start;$('sInt').value=cfg.interval;$('sDur').value=cfg.duration;
- $('ovr').innerHTML=list.map(s=>'<label>'+s.name+' <input type="time" data-i="'+s.i+'" value="'+S.fmt(s.start)+'"></label>').join('')}
-function beep(n,f){if(!ctx)return;let t=ctx.currentTime;for(let k=0;k<n;k++){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.type='square';
- g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.6,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.35);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+0.4);t+=0.5}}
-function banner(title,sub,color){$('bTitle').textContent=title;$('bSub').textContent=sub;$('banner').style.background=color;$('banner').hidden=false;$('banner').style.animation='none';void $('banner').offsetWidth;$('banner').style.animation=''}
-function alertEv(kind,s){const isA=s.type==='Alzata';
- if(kind==='start'){banner(s.type.toUpperCase(),s.name+' – 20 minuti, inizia ora!'.replace('20',cfg.duration),isA?'#1e8e4a':'#1f5fae');beep(3,isA?880:660)}
- else{banner('FINE',s.name+' – '+cfg.duration+' minuti scaduti','#c62828');beep(5,440)}
- if(navigator.vibrate)navigator.vibrate([400,200,400,200,400]);
- try{if(window.Notification&&Notification.permission==='granted')new Notification(kind==='start'?'Inizia '+s.name:'Fine '+s.name)}catch(e){}}
-const pad=n=>String(n).padStart(2,'0');
-function tick(){const ns=nowSec(),nm=Math.floor(ns/60),st=S.status(list,nm);
- list.forEach(s=>{const r=$('r'+s.i);r.className=s.type[0]+(s.end<=nm?' past':'')+(st.current===s?' cur':'')+(!st.current&&st.next&&st.next.s===s?' next':'')});
- if(st.next){const rem=Math.max(0,st.next.at*60-ns),h=Math.floor(rem/3600);$('count').textContent=(h?h+':':'')+pad(Math.floor(rem/60)%60)+':'+pad(rem%60);
-  $('heroName').textContent=st.next.s.name;$('heroLabel').textContent=st.current?'In corso – termina tra':'Prossimo inizio tra';
-  $('heroSub').textContent=st.current?'Fine alle '+S.fmt(st.current.end):'Alle '+S.fmt(st.next.at);
-  $('prog').style.width=st.current?(100*(ns-st.current.start*60)/((st.current.end-st.current.start)*60))+'%':'0';
-  $('prog').style.background=st.current&&st.current.type==='Seduta'?'var(--sed)':'var(--alz)'}
- else{$('count').textContent='--:--';$('heroName').textContent='Programma concluso';$('heroLabel').textContent='A domani';$('heroSub').textContent='';$('prog').style.width='0'}
- for(const s of list){for(const [k,m] of [['start',s.start],['end',s.end]]){if(m*60===ns||(m*60<ns&&ns-m*60<2)){const key=k+s.i+'@'+m;if(key!==lastKey){lastKey=key;alertEv(k,s)}}}}}
+const S=window.Sched,KC='alzate-cfg-v3',KS='alzate-state-v3',DEF=S.DEF;
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search);
+function load(k,d){try{return Object.assign({},d,JSON.parse(localStorage.getItem(k)||'{}'))}catch(e){return Object.assign({},d)}}
+let cfg=load(KC,DEF);cfg.sessionMin=+cfg.sessionMin||20;cfg.restMin=+cfg.restMin||20;cfg.cycles=Math.min(12,Math.max(1,+cfg.cycles||8));
+let st;try{st=JSON.parse(localStorage.getItem(KS)||'null')}catch(e){st=null}
+if(!st||!Array.isArray(st.records))st=S.fresh(cfg);else st=S.resize(st,cfg);
+let ctx=null,wake=null,bannerTimer=null;
+const now=()=>Date.now();
+let demo=false;
+function save(){if(demo)return;localStorage.setItem(KC,JSON.stringify(cfg));localStorage.setItem(KS,JSON.stringify(st))}
+const L=()=>S.sessions(cfg.cycles);
+// ---- audio ----
+function unlock(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume();
+ const o=ctx.createOscillator(),g=ctx.createGain();g.gain.value=0;o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.01)}catch(e){}
+ keepAwake()}
 async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ctx)keepAwake()});
-$('go').onclick=async()=>{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();beep(1,880);keepAwake();
- try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
- $('startCard').innerHTML='<p class="muted small">Avvisi attivi. Tieni l\'app aperta e lo schermo acceso per sentire i suoni.</p>'};
-$('bOk').onclick=()=>$('banner').hidden=true;$('setBtn').onclick=()=>{$('settings').hidden=!$('settings').hidden;if(!$('settings').hidden)$('settings').scrollIntoView()};
-$('sStart').onchange=e=>{cfg.start=e.target.value;cfg.ovr={};save()};$('sInt').onchange=e=>{cfg.interval=+e.target.value||54;cfg.ovr={};save()};$('sDur').onchange=e=>{cfg.duration=+e.target.value||20;save()};
-$('ovr').onchange=e=>{const i=e.target.dataset.i;if(i!=null){cfg.ovr[i]=e.target.value;save()}};
-$('reset').onclick=()=>{cfg=structuredClone(DEF);save()};
-$('icsBtn').onclick=()=>{const d=new Date(),ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
- const b=new Blob([S.ics(list,ds)],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='alzate-sedute.ics';a.click()};
-rebuild();tick();setInterval(tick,1000);
-if(q.get('demo')==='banner'){const s=list[2];banner(s.type.toUpperCase(),s.name+' – 20 minuti, inizia ora!','#1e8e4a')}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(ctx)keepAwake();tick()}});
+function tone(t,dur,f,vol,type){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.type=type||'square';
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+0.05)}
+function beep(n,f){if(!ctx)return;let t=ctx.currentTime+0.02;for(let k=0;k<n;k++){tone(t,0.35,f,0.6);t+=0.5}}
+function gentle(){if(!ctx)return;const t=ctx.currentTime+0.02;tone(t,0.5,660,0.18,'sine');tone(t+0.6,0.5,660,0.18,'sine')}
+function banner(title,sub,color,autohide){$('bTitle').textContent=title;$('bSub').textContent=sub;$('banner').style.background=color;$('banner').hidden=false;
+ $('banner').style.animation='none';void $('banner').offsetWidth;$('banner').style.animation='';clearTimeout(bannerTimer);if(autohide)bannerTimer=setTimeout(()=>$('banner').hidden=true,autohide)}
+function vib(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+const up=s=>s.toUpperCase();
+function handle(ev,silent){for(const e of ev){const s=L()[e.index];
+ if(e.kind==='sessionEnd'){const last=e.index>=L().length-1;
+  banner('FINE',L()[e.index].name+' terminata'+(last?'':' – inizia il riposo di '+cfg.restMin+' minuti'),'#c62828');beep(5,440);vib([400,200,400,200,400]);
+  if(last)setTimeout(()=>{banner('GIORNATA COMPLETATA','Tutte le alzate e le sedute sono state fatte. Bravo!','#1e8e4a')},2500)}
+ else if(e.kind==='restEnd'&&s){banner('È ORA: '+up(s.name),'Premi “Avvia '+s.type.toLowerCase()+'”',s.type==='Alzata'?'#1e8e4a':'#1f5fae');beep(3,s.type==='Alzata'?880:660);vib([300,150,300])}
+ else if(e.kind==='sessionStart'&&s&&!silent){banner(up(s.type),s.name+' – '+cfg.sessionMin+' minuti',s.type==='Alzata'?'#1e8e4a':'#1f5fae',2500);beep(2,s.type==='Alzata'?880:660);vib([200])}
+}}
+// ---- rendering ----
+function renderList(){const ss=S.statuses(st,cfg);$('list').innerHTML=ss.map(s=>{const cls=s.type[0]+(s.status==='completata'||s.status==='saltata'?' past':'')+(s.status==='in corso'?' cur':'')+(s.status==='prossima'?' next':'');
+ const t=(s.start?'inizio '+S.fmtClock(s.start)+(s.end?' · fine '+S.fmtClock(s.end):''):'');
+ return '<li class="'+cls+'"><b>'+s.name+'</b><span class="t">'+s.status+(t?'<br>'+t:'')+'</span></li>'}).join('');
+ const done=ss.filter(s=>s.status==='completata').length;$('doneCount').textContent='('+done+'/'+ss.length+' completate)'}
+function renderHero(){const t=now(),list=L(),s=list[st.index],h=$('hero'),rem=S.remaining(st,t);
+ h.className='card hero'+(st.phase==='rest'?' rest':'')+(st.paused?' paused':'');
+ $('startBtn').hidden=st.phase!=='waiting';$('pauseBtn').hidden=!(st.phase==='active'||st.phase==='rest');$('skipBtn').hidden=st.phase==='done';
+ $('pauseBtn').textContent=st.paused?'Riprendi':'Pausa';
+ if(st.phase==='waiting'&&s){$('heroLabel').textContent=st.index===0?'Pronto per iniziare':'In attesa del tuo Avvio';$('heroName').textContent=s.name;$('count').textContent=S.fmtMs(cfg.sessionMin*60000);
+  $('heroSub').textContent='Premi “Avvia '+s.type.toLowerCase()+'” per far partire i '+cfg.sessionMin+' minuti';$('prog').style.width='0';
+  $('startBtn').textContent='Avvia '+s.type.toLowerCase();$('startBtn').className='big'+(s.type==='Seduta'?' sed':'')}
+ else if((st.phase==='active'||st.phase==='rest')&&s){const isR=st.phase==='rest',nx=list[st.index+1];
+  $('heroLabel').textContent=(st.paused?'IN PAUSA – ':'')+(isR?'Riposo dopo '+s.name:'In corso');$('heroName').textContent=isR?'Riposo':s.name;
+  $('count').textContent=S.fmtMs(rem);$('heroSub').textContent=st.paused?'Tocca “Riprendi” per continuare':(isR?(nx?'Poi: '+nx.name+' (parte con Avvia)':''):'Iniziata alle '+S.fmtClock(st.startedAt)+(st.paused?'':' · fine alle '+S.fmtClock(st.endsAt)));
+  const d=S.durationMs(st,cfg);$('prog').style.width=(100*(1-rem/d))+'%';$('prog').style.background=isR?'var(--rest)':(s.type==='Seduta'?'var(--sed)':'var(--alz)')}
+ else{$('heroLabel').textContent='Giornata';$('heroName').textContent='Programma completato';$('count').textContent='✓';$('heroSub').textContent='Premi “Ricomincia giornata” per un nuovo giorno';$('prog').style.width='0'}
+}
+function renderSettings(){$('sDur').value=cfg.sessionMin;$('sRest').value=cfg.restMin;$('sCyc').value=cfg.cycles;$('sRem').checked=!!cfg.reminder}
+function render(){renderHero();renderList()}
+function tick(){const t=now();const r=S.advance(st,t,cfg);
+ if(r.events.length){st=r.state;const evs=r.events,last=evs[evs.length-1];
+  // se più fasi sono scadute mentre l'app era sospesa, segnala solo l'ultima
+  handle(t-last.at<10*60000?evs.slice(-1):[]);}
+ else st=r.state;
+ if(S.reminderDue(st,t,cfg)){st.lastReminder=t;gentle()}
+ save();render()}
+// ---- comandi ----
+$('startBtn').onclick=()=>{unlock();const r=S.start(st,now(),cfg);st=r.state;handle(r.events);save();render()};
+$('pauseBtn').onclick=()=>{unlock();st=st.paused?S.resume(st,now()):S.pause(st,now());save();render()};
+$('skipBtn').onclick=()=>{unlock();const r=S.skip(st,now(),cfg);st=r.state;save();render()};
+$('resetDay').onclick=()=>{if(confirm('Ricominciare la giornata da capo? I progressi di oggi verranno azzerati.')){st=S.fresh(cfg);$('banner').hidden=true;save();render()}};
+$('bOk').onclick=()=>$('banner').hidden=true;
+$('setBtn').onclick=()=>{$('settings').hidden=!$('settings').hidden;if(!$('settings').hidden)$('settings').scrollIntoView()};
+function num(v,d,max){v=Math.round(+v);return v>=1&&v<=max?v:d}
+$('sDur').onchange=e=>{cfg.sessionMin=num(e.target.value,20,120);save();renderSettings();render()};
+$('sRest').onchange=e=>{cfg.restMin=num(e.target.value,20,120);save();renderSettings();render()};
+$('sCyc').onchange=e=>{const c=num(e.target.value,8,12);
+ if(st.phase==='waiting'&&st.index===0&&!st.records.some(r=>r.end)){cfg.cycles=c;st=S.fresh(cfg)}
+ else if(st.phase==='done'){cfg.cycles=c}
+ else alert('Il numero di cicli si può cambiare solo prima di iniziare la giornata o dopo "Ricomincia giornata".');
+ save();renderSettings();render()};
+$('sRem').onchange=e=>{cfg.reminder=e.target.checked;save()};
+$('reset').onclick=()=>{cfg=Object.assign({},DEF);if(st.phase==='waiting'&&st.index===0)st=S.fresh(cfg);save();renderSettings();render()};
+renderSettings();
+// demo per screenshot: ?demo=rest | waiting | active
+if(q.get('demo')){demo=true;const t=now(),m=60000,d=q.get('demo');st=S.fresh(cfg);
+ const run=(i0,k)=>{for(let i=0;i<k;i++){st=S.start(st,i0,cfg).state;i0+=20*m;st=S.advance(st,i0,cfg).state;if(st.phase==='rest'){i0+=20*m;st=S.advance(st,i0,cfg).state}}return i0};
+ if(d==='rest'){let x=run(t-90*m,2);st=S.start(st,x,cfg).state;st=S.advance(st,x+20*m,cfg).state;const shift=(t-7*m)-st.startedAt;st.startedAt+=shift;st.endsAt+=shift;st.records.forEach(r=>{if(r.start)r.start+=shift;if(r.end)r.end+=shift})}
+ if(d==='active'){let x=run(t-45*m,1);st=S.advance(st,x,cfg).state;st=S.start(st,t-6*m,cfg).state}
+ if(d==='wait'){run(t-40*m,1)}}
+tick();setInterval(tick,500);
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');
